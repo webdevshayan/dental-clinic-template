@@ -58,6 +58,14 @@ implementation for persistent hosts.
 3. `.github/workflows/deploy.yml` deploys `site/` to production **only on pushes to
    `main`**.
 
+## Live deployment (Vercel)
+
+- Production URL: https://site-mauve-zeta-39.vercel.app (stable alias: the primary domain shown by `vercel ls`)
+- Stack: `site/` Next.js 16.5.3 + Neon Postgres (Vercel Marketplace) + GitHub Actions auto-deploy
+- Auto-deploy: GitHub Actions `deploy.yml` runs `vercel pull/build/deploy --prebuilt --prod` from `site/` **only on pushes to `main`** (secrets: `VERCEL_TOKEN`, `PROJECT_ID`, `TEAM_ID`)
+- Demo reset: lazy hourly reset (advisory-lock guarded) + daily cron safety net `/api/cron/reset-hourly` (Hobby plan limits crons to daily)
+- First audit (2026-12-27): all storefront pages 200; `/admin/dashboard` redirects guests (307); CSP/HSTS/X-Frame-Options/Referrer-Policy present; booking 201 → same-slot second booking → friendly 422; `/api/account/password` 403; demo login 303; llms.txt/robots.txt/sitemap.xml/services.json served with AI-crawler allowances
+
 ## Verification checklist (360-degree audit)
 
 - Patient (mobile 375px + desktop 1440px): every page/section, service filtering,
