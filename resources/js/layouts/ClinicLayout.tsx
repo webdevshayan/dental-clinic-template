@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 interface ClinicFacts {
@@ -42,8 +42,10 @@ function DemoBar() {
         return null;
     }
 
+    // POST with Inertia so CSRF is handled; the server logs in with the seeded
+    // demo credentials and redirects into the dashboard.
     const loginAsAdmin = () => {
-        window.location.href = '/demo/login';
+        router.post('/demo/login', {});
     };
 
     return (

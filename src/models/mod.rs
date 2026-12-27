@@ -12,4 +12,4 @@ pub use demo_state::{DemoState, DemoStateFactory};
 pub use dentist::{Dentist, DentistFactory};
 pub use holiday_closure::{HolidayClosure, HolidayClosureFactory};
 pub use service::{Service, ServiceCategory, ServiceCategoryFilter, ServiceFactory};
-pub use user::{Role, User, UserFactory};
+pub use user::{AdminPolicy, Role, User, UserFactory};
