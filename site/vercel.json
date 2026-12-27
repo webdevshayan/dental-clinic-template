@@ -2,7 +2,7 @@
     "crons": [
         {
             "path": "/api/cron/reset-hourly",
-            "schedule": "0 * * * *"
+            "schedule": "30 5 * * *"
         }
     ]
 }
