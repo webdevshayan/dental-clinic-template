@@ -11,6 +11,19 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_head(|head, config| {
+            let name = &config.app.name;
+
+            head.defaults(
+                laravel::head::Head::new()
+                    .title(name)
+                    .title_template(format!("%s · {name}"))
+                    .canonical()
+                    .og_site_name(name)
+                    .twitter_card(laravel::head::TwitterCard::SummaryLargeImage),
+            );
+            head.errors(laravel::head::Head::new().robots([laravel::head::Robots::NoIndex]));
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
