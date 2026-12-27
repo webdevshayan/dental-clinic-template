@@ -1,8 +1,13 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{pages, seo, welcome};
+use crate::routes::admin;
 
 pub fn routes(route: &mut Router) {
+    // Admin routes (login, dashboard, demo locks) live on the same web router
+    // so they share sessions, CSRF, and Inertia wiring.
+    admin::routes(route);
+
     route.get("/", pages::home);
     route.get("/services", pages::services_index);
     route.get("/services/{service:slug}", pages::service_show);
