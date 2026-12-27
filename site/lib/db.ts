@@ -28,10 +28,10 @@ export function query<T>(text: string, values: unknown[] = []): Promise<T[]> {
     return pool().query(text, values).then((result) => result.rows as T[]);
 }
 
-let ready: Promise<void> | null = null;
+let schemaReady: Promise<void> | null = null;
 
-export function ensureReady(): Promise<void> {
-    ready ??= (async () => {
+export async function ensureReady(): Promise<void> {
+    schemaReady ??= (async () => {
         await query(`
             CREATE TABLE IF NOT EXISTS services (
                 id SERIAL PRIMARY KEY,
@@ -129,7 +129,49 @@ export function ensureReady(): Promise<void> {
         await seedIfEmpty();
     })();
 
-    return ready;
+    await schemaReady;
+
+    // Lazy hourly demo reset: Vercel Hobby only allows daily crons, so every
+    // request checks the reset age and triggers it when an hour has passed.
+    await maybeResetDemoData();
+}
+
+/** True when the last demo reset is more than an hour old (or missing). */
+async function demoResetStale(): Promise<boolean> {
+    const rows = await query<{ age_seconds: string }>(
+        "SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MAX(last_reset_at)))::text, '-1') AS age_seconds FROM demo_states",
+    );
+    const age = Number(rows[0]?.age_seconds ?? -1);
+
+    return age < 0 || age >= 3600;
+}
+
+/**
+ * Reset the demo data when it is older than an hour. A Postgres advisory lock
+ * keeps concurrent instances from resetting at the same time; the loser just
+ * serves the previous consistent state.
+ */
+export async function maybeResetDemoData(): Promise<void> {
+    if (!(await demoResetStale())) {
+        return;
+    }
+
+    const client = await pool().connect();
+
+    try {
+        const locked = await client.query<{ locked: boolean }>("SELECT pg_try_advisory_lock(hashtext('demo_reset')) AS locked");
+
+        if (locked.rows[0]?.locked !== true) {
+            return;
+        }
+
+        if (await demoResetStale()) {
+            await reseedDemoAppointments({ query: async (text, values) => (await client.query(text, values)).rows });
+        }
+    } finally {
+        await client.query("SELECT pg_advisory_unlock(hashtext('demo_reset'))");
+        client.release();
+    }
 }
 
 async function seedIfEmpty(): Promise<void> {
