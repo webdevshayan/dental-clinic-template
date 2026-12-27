@@ -48,7 +48,23 @@ transaction start; on PostgreSQL the partial unique index is the hard guarantee.
 
 `DEMO_MODE=true` (`.env`) enables the demo bar, blocks account mutation, and
 activates the hourly reset. `DemoState.last_reset_at` records the last reset; the
-scheduler runs the reset hourly (see DEPLOYMENT_AND_VERIFICATION.md).
+scheduler runs `actions::demo_reset::reset_demo_data` hourly (see
+DEPLOYMENT_AND_VERIFICATION.md). The reset rebuilds appointments and re-runs the
+idempotent upsert seeders inside **one transaction**, so visitors never see a
+half-reset clinic; while `DEMO_MODE` is off the scheduled call is a no-op.
+
+## Hardening
+
+- Rate limits (`Throttle` middleware, per client): `POST /bookings` and
+  `POST /api/bookings` 10/min, `POST /admin/login` and `POST /demo/login` 10/min,
+  `GET /api/services/{service}/availability` 120/min. Over-limit requests get
+  `429` with `Retry-After` and `X-RateLimit-*` headers.
+- `hardened_headers` middleware (global) adds `Content-Security-Policy`
+  (`default-src 'self'`, `frame-ancestors 'self'`, no remote origins),
+  `Referrer-Policy: strict-origin-when-cross-origin`, and
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()` on top of the
+  framework's global `X-Frame-Options: SAMEORIGIN` and
+  `X-Content-Type-Options: nosniff`.
 
 ## SEO / AEO / GEO / AIO / SXO
 
