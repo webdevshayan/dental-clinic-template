@@ -1,11 +1,15 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::admin;
 
 pub fn routes(route: &mut Router) {
-    // One-click demo login must stay reachable without a session.
-    route.post("/demo/login", admin::sessions::demo_login);
+    // One-click demo login must stay reachable without a session, but is
+    // throttled so it can't be hammered.
+    route
+        .post("/demo/login", admin::sessions::demo_login)
+        .middleware(Throttle::per_minute(10));
 
     route.get("/admin", admin::sessions::entry);
 
@@ -14,7 +18,11 @@ pub fn routes(route: &mut Router) {
         .middleware(RedirectIfAuthenticated)
         .group(|route| {
             route.get("/login", admin::sessions::create);
-            route.post("/login", admin::sessions::store);
+            // auth.attempt already throttles attempts; this also limits the
+            // route itself so bursts of requests never reach the hasher.
+            route
+                .post("/login", admin::sessions::store)
+                .middleware(Throttle::per_minute(10));
         });
 
     route.post("/logout", admin::sessions::destroy);

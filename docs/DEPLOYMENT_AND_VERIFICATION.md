@@ -24,7 +24,17 @@ DEMO_MODE=true
 
 Migrations + seed: `./dental-clinic-template migrate --force && ./dental-clinic-template db:seed --force`.
 Scheduler: run `./dental-clinic-template schedule:work` (or cron `schedule:run` every
-minute) so the hourly demo reset executes. Queue worker: `./dental-clinic-template queue:work`.
+minute) so the hourly demo reset executes. The reset is transactional and no-ops
+when `DEMO_MODE=false`. Queue worker: `./dental-clinic-template queue:work`.
+
+### Hardening in production
+
+- Rate limits are per client (user id, or IPv4/IPv6 /64 for guests) and counted in
+  the default cache store: booking POSTs 10/min, admin/demo logins 10/min
+  (plus the built-in 5/min `auth.attempt` throttle), availability 120/min.
+- `Content-Security-Policy`, `Referrer-Policy`, and `Permissions-Policy` ride on
+  every response via the global `hardened_headers` middleware; keep them when
+  proxying through a CDN (and let HSTS terminate at the platform).
 
 ### Hosting constraint (important)
 
