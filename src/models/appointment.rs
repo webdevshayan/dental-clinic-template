@@ -52,6 +52,7 @@ pub struct Appointment {
     pub slot_start: Timestamp,
     #[default]
     pub status: AppointmentStatus,
+    pub reminder_sent_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -73,6 +74,16 @@ impl Appointment {
 
     pub fn upcoming() -> Condition {
         Appointment::slot_start.is_future() & Appointment::holds_slot()
+    }
+
+    /// Scope: confirmed appointments that start between `from` (inclusive) and
+    /// `until` (exclusive) and have not been reminded yet, so the no-show guard
+    /// can remind exactly the appointments inside its dispatch window.
+    pub fn awaiting_reminder(from: Timestamp, until: Timestamp) -> Condition {
+        Appointment::status.eq(AppointmentStatus::Confirmed)
+            & Appointment::slot_start.ge(from)
+            & Appointment::slot_start.lt(until)
+            & Appointment::reminder_sent_at.is_null()
     }
 }
 
