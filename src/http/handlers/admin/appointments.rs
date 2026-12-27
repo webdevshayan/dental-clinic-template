@@ -2,9 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{
-    AdminPolicy, Appointment, AppointmentStatus, Dentist, Service, User,
-};
+use crate::models::{AdminPolicy, Appointment, AppointmentStatus, Dentist, Service, User};
 
 #[derive(Serialize)]
 pub struct ServiceOption {

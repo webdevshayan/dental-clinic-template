@@ -55,12 +55,7 @@ pub async fn dashboard(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let estimated_week_revenue_cents: i64 = week_appointments
         .iter()
-        .map(|appointment| {
-            price_by_service
-                .get(&appointment.service_id)
-                .copied()
-                .unwrap_or(0)
-        })
+        .map(|appointment| price_by_service.get(&appointment.service_id).copied().unwrap_or(0))
         .sum();
 
     let no_show_count = Appointment::query()

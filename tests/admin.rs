@@ -1,5 +1,5 @@
 use laravel::testing::prelude::*;
-use laravel::time::{ToSpan, Timestamp, civil, today};
+use laravel::time::{Timestamp, ToSpan, civil, today};
 
 use app::models::{Appointment, AppointmentStatus, ClinicHour, Dentist, HolidayClosure, Service, User};
 
@@ -42,10 +42,7 @@ async fn only_clinic_owners_reach_the_admin(app: Application) -> laravel::Result
     let staff = User::factory().staff().create().await?;
     let owner = User::factory().owner().create().await?;
 
-    app.get("/admin/dashboard")
-        .acting_as(&staff)
-        .await
-        .assert_status(403);
+    app.get("/admin/dashboard").acting_as(&staff).await.assert_status(403);
 
     app.get("/admin/dashboard").acting_as(&owner).await.assert_ok();
 
@@ -92,7 +89,10 @@ async fn owners_create_and_edit_services(app: Application) -> laravel::Result<()
             ("category", "cosmetic"),
             ("price_cents", "39900"),
             ("duration_minutes", "60"),
-            ("answer_summary", "In-office whitening lifts stains about six shades in a single 60-minute visit."),
+            (
+                "answer_summary",
+                "In-office whitening lifts stains about six shades in a single 60-minute visit.",
+            ),
         ])
         .await;
 
@@ -168,7 +168,10 @@ async fn owners_change_appointment_statuses(app: Application) -> laravel::Result
 #[laravel::test]
 async fn owners_reschedule_and_conflicts_are_friendly(app: Application) -> laravel::Result<()> {
     let owner = owner(&app).await?;
-    let service = Service::factory().state(|service, _| service.duration_minutes(60)).create().await?;
+    let service = Service::factory()
+        .state(|service, _| service.duration_minutes(60))
+        .create()
+        .await?;
 
     let day = next_open_day(4);
     let mut target = Appointment::factory()
@@ -298,8 +301,14 @@ async fn owners_edit_hours_and_holidays(app: Application) -> laravel::Result<()>
 async fn demo_mode_blocks_account_changes(app: Application) -> laravel::Result<()> {
     let owner = User::factory().owner().create().await?;
 
-    app.post("/api/account/password").acting_as(&owner).await.assert_status(403);
-    app.post("/api/account/email").acting_as(&owner).await.assert_status(403);
+    app.post("/api/account/password")
+        .acting_as(&owner)
+        .await
+        .assert_status(403);
+    app.post("/api/account/email")
+        .acting_as(&owner)
+        .await
+        .assert_status(403);
 
     Ok(())
 }
@@ -318,10 +327,7 @@ async fn admin_login_accepts_seeded_owner_credentials(app: Application) -> larav
     app.seed(app::seeders::admin_user).await;
 
     app.post("/admin/login")
-        .form([
-            ("email", "admin@brightsmiles.example"),
-            ("password", "demo-admin-2026"),
-        ])
+        .form([("email", "admin@brightsmiles.example"), ("password", "demo-admin-2026")])
         .await
         .assert_redirect();
 

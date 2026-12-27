@@ -33,10 +33,7 @@ pub struct NewDentist {
     pub sort_order: i64,
 }
 
-pub async fn store(
-    user: Authenticated<User>,
-    Valid(input): Valid<NewDentist>,
-) -> laravel::Result<Redirect> {
+pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewDentist>) -> laravel::Result<Redirect> {
     user.authorize(AdminPolicy::manage_providers, ()).await?;
 
     create!(Dentist { ..input }).await?;
@@ -79,10 +76,7 @@ pub async fn update(
 
 /// POST /admin/dentists/{dentist}/activation — toggle active (soft toggle, no
 /// destructive deletes: appointments keep their provider history).
-pub async fn activation(
-    user: Authenticated<User>,
-    mut dentist: Dentist,
-) -> laravel::Result<Redirect> {
+pub async fn activation(user: Authenticated<User>, mut dentist: Dentist) -> laravel::Result<Redirect> {
     user.authorize(AdminPolicy::manage_providers, ()).await?;
 
     let next = !dentist.active;

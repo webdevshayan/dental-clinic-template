@@ -34,9 +34,7 @@ function CreateDentistForm() {
 
     return (
         <details className="rounded-2xl border border-zinc-200 bg-white">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-teal-700">
-                + Add a provider
-            </summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-teal-700">+ Add a provider</summary>
             <form className="grid gap-4 border-t border-zinc-100 p-4 sm:grid-cols-2" onSubmit={submit}>
                 <div>
                     <label htmlFor="dentist-name" className="block text-xs font-semibold text-zinc-600">

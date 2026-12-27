@@ -14,10 +14,7 @@ pub async fn create() -> Page {
 }
 
 /// POST /admin/login
-pub async fn store(
-    auth: Auth<User>,
-    Valid(form): Valid<Login>,
-) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, Valid(form): Valid<Login>) -> laravel::Result<Redirect> {
     auth.attempt(&form.email, &form.password).await?;
 
     Ok(Redirect::intended(super::dashboard::dashboard, ()))
