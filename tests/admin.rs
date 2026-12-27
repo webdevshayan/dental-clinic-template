@@ -105,7 +105,7 @@ async fn owners_create_and_edit_services(app: Application) -> laravel::Result<()
     assert_eq!(service.price_cents, 39_900);
     assert!(service.active);
 
-    app.patch(&format!("/admin/services/{}", service.id))
+    app.patch(format!("/admin/services/{}", service.id))
         .acting_as(&owner)
         .from("/admin/services")
         .form([("price_cents", "44900"), ("active", "false")])
@@ -151,7 +151,7 @@ async fn owners_change_appointment_statuses(app: Application) -> laravel::Result
         .create()
         .await?;
 
-    app.post(&format!("/admin/appointments/{}/statuses", appointment.id))
+    app.post(format!("/admin/appointments/{}/statuses", appointment.id))
         .acting_as(&owner)
         .from("/admin/appointments")
         .form([("status", "completed")])
@@ -186,7 +186,7 @@ async fn owners_reschedule_and_conflicts_are_friendly(app: Application) -> larav
         .await?;
 
     // Moving onto an occupied slot fails with a field error, never a 500.
-    app.post(&format!("/admin/appointments/{}/reschedules", moving.id))
+    app.post(format!("/admin/appointments/{}/reschedules", moving.id))
         .acting_as(&owner)
         .from("/admin/appointments")
         .form([("slot_start", slot_at(day, 9)?.to_string().as_str())])
@@ -194,7 +194,7 @@ async fn owners_reschedule_and_conflicts_are_friendly(app: Application) -> larav
         .assert_redirect_back_with_errors(&["slot_start"]);
 
     // Moving to a free slot succeeds.
-    app.post(&format!("/admin/appointments/{}/reschedules", moving.id))
+    app.post(format!("/admin/appointments/{}/reschedules", moving.id))
         .acting_as(&owner)
         .from("/admin/appointments")
         .form([("slot_start", slot_at(day, 15)?.to_string().as_str())])
@@ -226,12 +226,12 @@ async fn providers_with_appointments_cannot_be_deleted(app: Application) -> lara
         .create()
         .await?;
 
-    app.delete(&format!("/admin/dentists/{}", busy.id))
+    app.delete(format!("/admin/dentists/{}", busy.id))
         .acting_as(&owner)
         .await
         .assert_status(409);
 
-    app.delete(&format!("/admin/dentists/{}", free.id))
+    app.delete(format!("/admin/dentists/{}", free.id))
         .acting_as(&owner)
         .await
         .assert_redirect();
@@ -247,7 +247,7 @@ async fn owners_edit_hours_and_holidays(app: Application) -> laravel::Result<()>
     let owner = owner(&app).await?;
     let mut hour = ClinicHour::first_where(ClinicHour::for_weekday(1)).await?.unwrap();
 
-    app.patch(&format!("/admin/hours/{}", hour.id))
+    app.patch(format!("/admin/hours/{}", hour.id))
         .acting_as(&owner)
         .from("/admin/hours")
         .form([
@@ -264,7 +264,7 @@ async fn owners_edit_hours_and_holidays(app: Application) -> laravel::Result<()>
     assert_eq!(hour.closes_at_minutes, 1020);
 
     // Opening after closing is rejected with a field error.
-    app.patch(&format!("/admin/hours/{}", hour.id))
+    app.patch(format!("/admin/hours/{}", hour.id))
         .acting_as(&owner)
         .from("/admin/hours")
         .form([
@@ -286,7 +286,7 @@ async fn owners_edit_hours_and_holidays(app: Application) -> laravel::Result<()>
 
     assert_eq!(holiday.label, "Thanksgiving");
 
-    app.delete(&format!("/admin/holidays/{}", holiday.id))
+    app.delete(format!("/admin/holidays/{}", holiday.id))
         .acting_as(&owner)
         .from("/admin/hours")
         .await

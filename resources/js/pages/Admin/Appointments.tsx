@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AdminLayout from '../../layouts/AdminLayout';
-import { priceLabel } from '../../components/storefront';
 
 interface AppointmentRow {
     id: number;
