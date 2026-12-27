@@ -37,7 +37,10 @@ export default function AdminLayout({ title, children }: { title: string; childr
                         </span>
                     </span>
 
-                    <nav aria-label="Admin" className="order-3 -mx-1 w-full overflow-x-auto sm:order-2 sm:mx-0 sm:w-auto">
+                    <nav
+                        aria-label="Admin"
+                        className="order-3 -mx-1 w-full overflow-x-auto sm:order-2 sm:mx-0 sm:w-auto"
+                    >
                         <ul className="flex items-center gap-1 whitespace-nowrap px-1 text-sm">
                             {NAV.map((item) => (
                                 <li key={item.href}>

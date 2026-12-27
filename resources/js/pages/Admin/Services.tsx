@@ -54,9 +54,7 @@ function CreateServiceForm() {
 
     return (
         <details className="rounded-2xl border border-zinc-200 bg-white">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-teal-700">
-                + Add a service
-            </summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-teal-700">+ Add a service</summary>
             <form className="grid gap-4 border-t border-zinc-100 p-4 sm:grid-cols-2" onSubmit={submit}>
                 <div>
                     <label htmlFor="new-name" className="block text-xs font-semibold text-zinc-600">
@@ -129,7 +127,9 @@ function CreateServiceForm() {
                             className={fieldClass}
                             required
                         />
-                        {form.errors.price_cents && <p className="mt-1 text-xs text-red-600">{form.errors.price_cents}</p>}
+                        {form.errors.price_cents && (
+                            <p className="mt-1 text-xs text-red-600">{form.errors.price_cents}</p>
+                        )}
                     </div>
                     <div>
                         <label htmlFor="new-duration" className="block text-xs font-semibold text-zinc-600">
@@ -239,7 +239,13 @@ function EditServiceForm({ service }: { service: ServiceRow }) {
             <div className="flex items-center gap-2">
                 <button
                     type="button"
-                    onClick={() => patch({ price_cents: Number(price), duration_minutes: Number(duration), answer_summary: summary })}
+                    onClick={() =>
+                        patch({
+                            price_cents: Number(price),
+                            duration_minutes: Number(duration),
+                            answer_summary: summary,
+                        })
+                    }
                     className="rounded bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
                 >
                     Save
@@ -248,7 +254,9 @@ function EditServiceForm({ service }: { service: ServiceRow }) {
                     type="button"
                     onClick={() => patch({ active: !service.active })}
                     className={`rounded px-3 py-1.5 text-xs font-semibold ${
-                        service.active ? 'bg-zinc-200 text-zinc-700 hover:bg-zinc-300' : 'bg-teal-600 text-white hover:bg-teal-700'
+                        service.active
+                            ? 'bg-zinc-200 text-zinc-700 hover:bg-zinc-300'
+                            : 'bg-teal-600 text-white hover:bg-teal-700'
                     }`}
                 >
                     {service.active ? 'Disable' : 'Enable'}

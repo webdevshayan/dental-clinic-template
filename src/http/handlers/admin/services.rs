@@ -45,17 +45,18 @@ pub struct NewService {
     pub new_patient_only: bool,
 }
 
-pub async fn store(
-    user: Authenticated<User>,
-    Valid(input): Valid<NewService>,
-) -> laravel::Result<Redirect> {
+pub async fn store(user: Authenticated<User>, Valid(input): Valid<NewService>) -> laravel::Result<Redirect> {
     user.authorize(AdminPolicy::manage_services, ()).await?;
 
     // `..input` moves the whole struct into `.fill(..)`, so the override is
     // cloned out first. The column is NOT NULL; absent copy becomes "".
     let answer_summary = input.answer_summary.clone().unwrap_or_default();
 
-    create!(Service { answer_summary, ..input }).await?;
+    create!(Service {
+        answer_summary,
+        ..input
+    })
+    .await?;
 
     Ok(redirect!(index))
 }

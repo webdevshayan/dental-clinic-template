@@ -183,7 +183,9 @@ export default function Appointments({ appointments }: Props) {
                                     {appointment.insurance_member_id ? ` (#${appointment.insurance_member_id})` : ''}
                                 </span>
                             )}
-                            {appointment.notes && <span className="block text-xs text-zinc-500">{appointment.notes}</span>}
+                            {appointment.notes && (
+                                <span className="block text-xs text-zinc-500">{appointment.notes}</span>
+                            )}
                         </p>
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -216,9 +218,7 @@ export default function Appointments({ appointments }: Props) {
                         </div>
 
                         <details className="mt-3">
-                            <summary className="cursor-pointer text-xs font-semibold text-teal-700">
-                                Reschedule
-                            </summary>
+                            <summary className="cursor-pointer text-xs font-semibold text-teal-700">Reschedule</summary>
                             <RescheduleForm appointment={appointment} timezone={clinic.timezone} />
                         </details>
                     </div>
