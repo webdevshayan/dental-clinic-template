@@ -1,38 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Dental Clinic Template
 
-## About Laravel
+US family & general dental clinic booking + practice admin template. Laravel Rust — Axum/Tokio, Inertia + React + TypeScript + Tailwind, PostgreSQL. One Rust binary owns every request; no separate API server, no static-file host.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+A patient picks a service, sees real-time availability, and books in three steps. Two patients submitting the same slot at the same moment cannot both win: the slot claim re-checks and inserts inside one transaction, and a partial unique index makes double-booking impossible at the database level.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Storefront
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Home: hero with Book/Emergency CTAs, hours card, insurance badges, service catalog with real prices, provider bios, FAQ, trust signals
+- `/services` index with a price/duration table; `/services/{slug}` pages with direct-answer blocks, step-by-step expectations, breadcrumbs
+- `/book`: 3-step funnel — service + patient type → date + real-time slots → details + confirm — with a progress indicator and friendly slot-taken recovery
+- `/faq`, `/about`, `/insurance`, `/contact`, plus a mobile sticky booking bar
+- Demo bar with one-click admin login, gated on the `DEMO_MODE` flag
 
-## Learning Laravel
+## Booking engine
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+- Availability on a 30-minute slot grid in the clinic's time zone — clinic hours, holidays, closed days and lead time all applied
+- `claim_slot` re-checks and inserts inside a single transaction; a unique violation is translated into a friendly "slot taken" error
+- Declarative `#[laravel::input]` validation: email, US-phone custom rule, enum one_of fields, XSS-pattern guards, past/horizon checks
 
-## Contributing
+## Admin
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+The `/admin` dashboard gives the clinic owner full operational control over the practice — and deliberately zero control over the application itself:
 
-## Code of Conduct
+- Services: create, edit name/description/price/duration/category, toggle active
+- Appointments: view, confirm, complete, mark no-show, cancel, reschedule — the list doubles as the patient-lead pipeline
+- Providers: create, edit bio/credentials/specialties, toggle active
+- Clinic hours: per-weekday open/close times, mark a weekday closed
+- Holiday closures: add/remove dated closures
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Locked by design: no CMS page builder, no custom HTML/CSS/theme editor, no layout drag-and-drop, no user/role management UI, no destructive service deletion (services are toggled inactive, never deleted), and account email/password changes return `403` in demo mode. See [docs/ADMIN_LOCKS.md](docs/ADMIN_LOCKS.md).
 
-## Security Vulnerabilities
+## SEO / AEO / GEO / AIO / SXO
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+- Per-page titles, descriptions and canonicals via `laravel::head`, with a title template and og/twitter defaults
+- JSON-LD `@graph`: Dentist (LocalBusiness) with address, geo and hours; WebSite; FAQPage; BreadcrumbList; MedicalProcedure on service pages
+- `/sitemap.xml`, `/robots.txt` (AI crawlers allowed with attribution), `/llms.txt` with prices, hours and citation policy, `/services.json` machine-readable catalog
+- Analytics events (cta_click, booking steps, form, conversion, ai_referral) via dataLayer plus a `/api/events` beacon
+- Server-rendered everywhere; no client-only content
 
-## License
+## Schema & seeders
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+7 forward-only migrations: services, dentists, clinic_hours, holiday_closures, appointments (partial unique index), users.role, demo_states. Typed models with enum columns, scopes and file-colocated factories. Seeders ship a 10-service US catalog with AEO answer summaries, 3 providers, clinic hours, 2027 holiday closures, a demo owner account and sample appointment history.
+
+## Tests
+
+32 feature tests drive the real router:
+
+- Schema round-trips, factory states, idempotent seeding
+- Open-day slots, closed days and holidays, out-of-hours refusals
+- End-to-end booking through the funnel, immediate slot unavailability
+- 5-way concurrent booking race — exactly one winner
+- Past/invalid/far-future slots, hostile payloads, inactive and unknown services, insurance recording
+- Structured-data presence, sitemap/robots/llms content, machine catalog, friendly validation errors, content pages
+
+## CI
+
+GitHub Actions on every push: `cargo fmt --check`, `clippy -D warnings`, `cargo test` against a Postgres service container, frontend typecheck/lint/build.
+
+## Run locally
+
+```shell
+cp .env.example .env        # point DATABASE_URL at a local Postgres
+npm install
+cargo run --release         # http://localhost:8000
+```
+
+```shell
+cargo test                  # requires a Postgres DATABASE_URL
+```
+
+## Docs
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
+- [docs/ADMIN_LOCKS.md](docs/ADMIN_LOCKS.md)
+- [docs/DEPLOYMENT_AND_VERIFICATION.md](docs/DEPLOYMENT_AND_VERIFICATION.md)
