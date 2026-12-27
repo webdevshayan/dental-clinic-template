@@ -1,11 +1,12 @@
 use laravel::db::seeder;
-use laravel::model::row;
+use laravel::model::create;
 
 use crate::models::ClinicHour;
 
 #[seeder]
 pub async fn clinic_hours() -> laravel::Result<()> {
-    // Clinic-local time (America/Chicago). Sunday is closed.
+    // Clinic-local time (America/Chicago). Sunday is closed. Upserts so the
+    // hourly demo reset can re-run this seeder safely.
     let rows = [
         // (weekday, opens, closes, closed)
         (0, 0, 0, true),             // Sunday
@@ -17,15 +18,18 @@ pub async fn clinic_hours() -> laravel::Result<()> {
         (6, 9 * 60, 13 * 60, false), // Saturday morning
     ];
 
-    ClinicHour::insert(rows.map(|(weekday, opens, closes, closed)| {
-        row!(ClinicHour {
-            weekday,
-            opens_at_minutes: opens,
-            closes_at_minutes: closes,
-            closed,
-        })
-    }))
-    .await?;
+    for (weekday, opens, closes, closed) in rows {
+        ClinicHour::update_or_create(
+            ClinicHour::for_weekday(weekday),
+            create!(ClinicHour {
+                weekday,
+                opens_at_minutes: opens,
+                closes_at_minutes: closes,
+                closed,
+            }),
+        )
+        .await?;
+    }
 
     Ok(())
 }

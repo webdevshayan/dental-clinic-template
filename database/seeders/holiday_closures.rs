@@ -1,5 +1,5 @@
 use laravel::db::seeder;
-use laravel::model::row;
+use laravel::model::create;
 use laravel::time::civil::Date;
 
 use crate::models::HolidayClosure;
@@ -7,6 +7,7 @@ use crate::models::HolidayClosure;
 #[seeder]
 pub async fn holiday_closures() -> laravel::Result<()> {
     // US holiday closures for 2027. Dates follow the federal holiday calendar.
+    // Upserts so the hourly demo reset can re-run this seeder safely.
     let rows = [
         ("2027-01-01", "New Year's Day"),
         ("2027-05-31", "Memorial Day"),
@@ -18,13 +19,16 @@ pub async fn holiday_closures() -> laravel::Result<()> {
         ("2027-12-27", "Christmas Day (observed)"),
     ];
 
-    HolidayClosure::insert(rows.map(|(date, label)| {
-        row!(HolidayClosure {
-            date: date.parse::<Date>().expect("valid ISO date"),
-            label,
-        })
-    }))
-    .await?;
+    for (date, label) in rows {
+        HolidayClosure::update_or_create(
+            HolidayClosure::date.eq(date.parse::<Date>().expect("valid ISO date")),
+            create!(HolidayClosure {
+                date: date.parse::<Date>().expect("valid ISO date"),
+                label
+            }),
+        )
+        .await?;
+    }
 
     Ok(())
 }

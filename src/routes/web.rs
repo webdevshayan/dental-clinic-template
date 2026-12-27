@@ -1,3 +1,4 @@
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{pages, seo, welcome};
@@ -12,7 +13,9 @@ pub fn routes(route: &mut Router) {
     route.get("/services", pages::services_index);
     route.get("/services/{service:slug}", pages::service_show);
     route.get("/book", pages::book);
-    route.post("/bookings", pages::booking_store);
+    route
+        .post("/bookings", pages::booking_store)
+        .middleware(Throttle::per_minute(10));
     route.get("/bookings/{appointment}/confirmation", pages::booking_confirmation);
     route.get("/faq", pages::faq);
     route.get("/about", pages::about);
