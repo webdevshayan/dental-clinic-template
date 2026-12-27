@@ -34,10 +34,10 @@ pub async fn update_hours(
 ) -> laravel::Result<Redirect> {
     user.authorize(AdminPolicy::manage_schedule, ()).await?;
 
-    if let (Some(opens), Some(closes)) = (input.opens_at_minutes.present(), input.closes_at_minutes.present()) {
-        if opens >= closes {
-            invalid!(opens_at_minutes => "Opening time must be before closing time.");
-        }
+    if let (Some(opens), Some(closes)) = (input.opens_at_minutes.present(), input.closes_at_minutes.present())
+        && opens >= closes
+    {
+        invalid!(opens_at_minutes => "Opening time must be before closing time.");
     }
 
     laravel::model::update!(hour { ..input }).await?;

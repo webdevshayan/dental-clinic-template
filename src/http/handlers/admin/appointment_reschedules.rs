@@ -41,6 +41,6 @@ pub async fn store(
         Err(error) if laravel::db::is_unique_violation(&error) => {
             invalid!(slot_start => "That time is already booked. Pick another slot.");
         }
-        Err(error) => Err(error.into()),
+        Err(error) => Err(error),
     }
 }
