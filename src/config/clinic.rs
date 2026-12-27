@@ -66,6 +66,10 @@ pub struct Clinic {
     /// Demo admin password (seeded intentionally; demo-only).
     #[env("DEMO_ADMIN_PASSWORD", default = "demo-admin-2026")]
     pub demo_admin_password: String,
+
+    /// Whether demo-mode guardrails are active.
+    #[env("DEMO_MODE", default = false)]
+    pub demo_mode: bool,
 }
 
 impl Clinic {
