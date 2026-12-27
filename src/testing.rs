@@ -24,6 +24,8 @@ pub fn configure() -> ApplicationBuilder {
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
             ("WORKFLOW_STORE", "memory"),
+            ("DEMO_MODE", "true"),
+            ("DATABASE_URL", "postgres://postgres@127.0.0.1:5432/dental_clinic_test"),
         ])
         .refresh_database()
 }
