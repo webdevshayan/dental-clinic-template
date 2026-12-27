@@ -1,17 +1,15 @@
-use laravel::db::seeder;
-use laravel::model::create;
+mod admin_user;
+mod clinic_hours;
+mod database;
+mod demo_appointments;
+mod dentists;
+mod holiday_closures;
+mod services;
 
-use crate::models::User;
-
-#[seeder(default, without_events)]
-pub async fn database() -> laravel::Result<()> {
-    // User::factory().count(10).create().await?;
-
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
-
-    Ok(())
-}
+pub use admin_user::admin_user;
+pub use clinic_hours::clinic_hours;
+pub use database::database;
+pub use demo_appointments::demo_appointments;
+pub use dentists::dentists;
+pub use holiday_closures::holiday_closures;
+pub use services::services;
