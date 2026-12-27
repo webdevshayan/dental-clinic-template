@@ -28,14 +28,14 @@ practice — and deliberately zero control over the application itself.
 
 The account-mutation endpoints are implemented **solely to be refused**: a handler
 returns `403` when `DEMO_MODE` is enabled. This keeps the lock testable
-(`tests/demo_locks.rs`) and makes the boundary explicit rather than implied by
+(`tests/admin.rs`) and makes the boundary explicit rather than implied by
 absence.
 
 ## Authorization model
 
-- Single role today: `owner` (seeded admin). `AdminPolicy::view_dashboard` gates the
-  whole `/admin` subtree via the `Authenticate` middleware + policy checks in
-  handlers.
+- Roles: `owner` (full access) and `staff` (every admin ability denied with 403).
+  `AdminPolicy` gates each ability; `Authenticate` middleware protects the `/admin`
+  subtree and handlers re-check the policy per action.
 - Every admin action re-checks the policy server-side; the frontend never grants
   authority.
 - Guests hitting `/admin` are redirected to `/admin/login` (web) or get `401` (JSON).
