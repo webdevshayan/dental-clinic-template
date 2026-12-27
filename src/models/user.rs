@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -52,5 +52,42 @@ impl UserFactory {
 
     pub fn staff(self) -> Self {
         self.state(|user, _| user.role(Role::Staff))
+    }
+}
+
+/// Every `/admin` ability requires the clinic owner role. Authorization is
+/// re-checked server-side on each request; the frontend never grants authority.
+pub struct AdminPolicy;
+
+#[policy]
+impl AdminPolicy {
+    pub fn view_dashboard(user: &User) -> Access {
+        Self::owner(user)
+    }
+
+    pub fn manage_services(user: &User) -> Access {
+        Self::owner(user)
+    }
+
+    pub fn manage_appointments(user: &User) -> Access {
+        Self::owner(user)
+    }
+
+    pub fn manage_providers(user: &User) -> Access {
+        Self::owner(user)
+    }
+
+    pub fn manage_schedule(user: &User) -> Access {
+        Self::owner(user)
+    }
+}
+
+impl AdminPolicy {
+    fn owner(user: &User) -> Access {
+        if user.role == Role::Owner {
+            Access::allow()
+        } else {
+            Access::deny("Only the clinic owner can access the admin dashboard.")
+        }
     }
 }
