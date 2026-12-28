@@ -1,8 +1,8 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::admin;
+use crate::http::handlers::{admin, reminders};
 
 pub fn routes(route: &mut Router) {
     // One-click demo login must stay reachable without a session, but is
@@ -52,6 +52,15 @@ pub fn routes(route: &mut Router) {
         route.post("/holidays", admin::hours::store_holiday);
         route.delete("/holidays/{holiday_closure}", admin::hours::destroy_holiday);
     });
+
+    // No-show guard trigger for admins and cron (docs/REMINDERS.md). It lives on
+    // the web router so it authenticates through the session, but it is a
+    // machine-to-machine JSON endpoint, so it opts out of request-forgery
+    // protection the way a webhook route does. Guests get a 401, non-staff a 403.
+    route
+        .post("/api/reminders/dispatch", reminders::dispatch)
+        .middleware(Authenticate)
+        .without_middleware::<PreventRequestForgery>();
 
     // Demo-mode locks: these endpoints exist only to be refused.
     route.post("/api/account/password", admin::account_locks::update_password);

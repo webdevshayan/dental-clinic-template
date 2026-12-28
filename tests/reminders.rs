@@ -117,9 +117,15 @@ async fn the_admin_endpoint_dispatches_reminders_for_staff(app: Application) -> 
     appointment_at(&service, "(512) 555-0431", 5)?.create().await?;
     let user = User::factory().staff().create().await?;
 
-    app.post("/api/reminders/dispatch").await.assert_unauthorized();
+    // A JSON API client (Accept: application/json) gets a 401 challenge; a
+    // browser-like request would be sent to the login page instead.
+    app.post("/api/reminders/dispatch")
+        .header("accept", "application/json")
+        .await
+        .assert_unauthorized();
 
     app.post("/api/reminders/dispatch")
+        .header("accept", "application/json")
         .acting_as(&user)
         .await
         .assert_ok()
