@@ -80,6 +80,7 @@ integer cents (`price_cents`); times are `timestamptz` in UTC.
 | notes | text null | patient-entered |
 | slot_start | timestamptz | **the atomic booking key** |
 | status | string (enum: `confirmed`, `completed`, `no_show`, `cancelled`) default `confirmed` | |
+| reminder_sent_at | timestamptz null | no-show guard: set once a reminder text has been sent |
 | created_at / updated_at | timestamptz | |
 
 **Partial unique index** (the double-booking guard):

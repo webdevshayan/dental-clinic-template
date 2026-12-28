@@ -1,7 +1,7 @@
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{pages, seo, welcome};
+use crate::http::handlers::{pages, reminders, seo, welcome};
 use crate::routes::admin;
 
 pub fn routes(route: &mut Router) {
@@ -21,6 +21,15 @@ pub fn routes(route: &mut Router) {
     route.get("/about", pages::about);
     route.get("/insurance", pages::insurance);
     route.get("/contact", pages::contact);
+
+    // Patient links from reminder texts. They are one-off transactional pages,
+    // so crawlers are asked to skip them.
+    route
+        .get("/reminders/{appointment}/{token}/confirm", reminders::confirm)
+        .with_head(laravel::head::Head::new().robots([laravel::head::Robots::NoIndex]));
+    route
+        .get("/reminders/{appointment}/{token}/cancel", reminders::cancel)
+        .with_head(laravel::head::Head::new().robots([laravel::head::Robots::NoIndex]));
 
     route
         .get("/sitemap.xml", seo::sitemap)
