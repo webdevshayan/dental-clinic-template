@@ -3,8 +3,6 @@
 import { useActionState } from 'react';
 
 import { loginAction } from '@/app/admin/actions';
-import { DEMO_ADMIN, DEMO_MODE } from '@/lib/facts';
-
 export default function LoginForm() {
     const [state, formAction, pending] = useActionState(loginAction, undefined);
 
@@ -43,11 +41,6 @@ export default function LoginForm() {
                 </form>
             </div>
 
-            {DEMO_MODE && (
-                <p className="mt-4 text-center text-xs text-zinc-500">
-                    Demo credentials: <span className="font-mono">{DEMO_ADMIN.email}</span> / <span className="font-mono">{DEMO_ADMIN.password}</span>
-                </p>
-            )}
         </div>
     );
 }

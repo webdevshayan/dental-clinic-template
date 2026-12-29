@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="en">
-            <body className="min-h-screen bg-white text-zinc-900 antialiased">
+            <body className="min-h-screen bg-cream text-zinc-900 antialiased">
                 <JsonLd schema={clinicGraph()} />
                 <Header />
                 <main className="pb-4">{children}</main>

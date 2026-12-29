@@ -1,6 +1,11 @@
 # Dental Clinic Template
 
-US family & general dental clinic booking + practice admin template. Laravel Rust — Axum/Tokio, Inertia + React + TypeScript + Tailwind, PostgreSQL. One Rust binary owns every request; no separate API server, no static-file host.
+US family & general dental clinic booking + practice admin template.
+
+**Two stacks live here:**
+
+1. **`site/` — the Next.js 16 product (the deployed app).** libSQL/Turso-backed (`@libsql/client`, `DATABASE_URL` accepts `file:local.db` locally or a `libsql://…` Turso URL in production unchanged): DB-backed booking with per-dentist double-booking prevention, patient inquiries with admin triage, treatment catalog, 5-screen admin dashboard, patient portal with reviews. See [site/README.md](site/README.md) for env setup and `npm run seed` for demo data.
+2. **Root — the Rust template engine** (Laravel Rust — Axum/Tokio, Inertia + React + TypeScript + Tailwind, PostgreSQL) that the Next.js mirror was derived from. One Rust binary owns every request; no separate API server, no static-file host.
 
 A patient picks a service, sees real-time availability, and books in three steps. Two patients submitting the same slot at the same moment cannot both win: the slot claim re-checks and inserts inside one transaction, and a partial unique index makes double-booking impossible at the database level.
 

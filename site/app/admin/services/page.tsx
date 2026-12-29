@@ -4,24 +4,23 @@ import { createServiceAction } from '@/app/admin/actions';
 import { ServiceRow } from '@/components/admin-widgets';
 import { AdminChrome, adminField } from '@/components/admin';
 import { requireAdmin } from '@/lib/auth';
-import { ensureReady, query, type ServiceRow as ServiceRecord } from '@/lib/db';
+import { allServices } from '@/lib/db';
 import { CATEGORIES, CATEGORY_LABELS } from '@/lib/facts';
 
 export const metadata: Metadata = {
-    title: 'Admin · Services',
+    title: 'Admin · Treatments',
     robots: { index: false, follow: false },
 };
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminServices() {
-    const email = await requireAdmin();
-    await ensureReady();
+    const admin = await requireAdmin();
 
-    const services = await query<ServiceRecord & { active: boolean }>('SELECT * FROM services ORDER BY sort_order');
+    const services = await allServices();
 
     return (
-        <AdminChrome email={email} title="Services">
+        <AdminChrome email={admin.email} title="Treatments">
             <div className="space-y-4">
                 <details className="rounded-2xl border border-zinc-200 bg-white">
                     <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-teal-700">+ Add a service</summary>

@@ -19,15 +19,22 @@ interface SlotView {
     slot: string;
     label: string;
     time: string;
+    dentist_id: number;
+}
+
+interface DentistOption {
+    id: number;
+    name: string;
 }
 
 const STEPS = ['Service', 'Date & time', 'Your details'] as const;
 
-export default function BookFunnel({ services, days, preselected }: { services: ServiceOption[]; days: string[]; preselected: string | null }) {
+export default function BookFunnel({ services, dentists, days, preselected }: { services: ServiceOption[]; dentists: DentistOption[]; days: string[]; preselected: string | null }) {
     const router = useRouter();
     const [step, setStep] = useState(1);
     const [serviceId, setServiceId] = useState<number | null>(services.find((service) => service.slug === preselected)?.id ?? null);
     const [patientType, setPatientType] = useState<'new' | 'returning'>('new');
+    const [dentistId, setDentistId] = useState<number | null>(null);
     const [day, setDay] = useState<string | null>(null);
     const [slots, setSlots] = useState<SlotView[]>([]);
     const [loadingSlots, setLoadingSlots] = useState(false);
@@ -46,12 +53,12 @@ export default function BookFunnel({ services, days, preselected }: { services: 
 
     const selected = services.find((service) => service.id === serviceId) ?? null;
 
-    const loadSlots = useCallback(async (id: number, date: string) => {
+    const loadSlots = useCallback(async (id: number, date: string, providerId: number | null) => {
         setLoadingSlots(true);
         setSlot(null);
 
         try {
-            const response = await fetch(`/api/services/${id}/availability?date=${date}`, { headers: { Accept: 'application/json' } });
+            const response = await fetch(`/api/services/${id}/availability?date=${date}${providerId ? `&dentist_id=${providerId}` : ''}`, { headers: { Accept: 'application/json' } });
             const data = (await response.json()) as { slots?: SlotView[]; error?: string };
             setSlots(data.slots ?? []);
         } catch {
@@ -63,9 +70,9 @@ export default function BookFunnel({ services, days, preselected }: { services: 
 
     useEffect(() => {
         if (step === 2 && serviceId && day) {
-            void loadSlots(serviceId, day);
+            void loadSlots(serviceId, day, dentistId);
         }
-    }, [step, serviceId, day, loadSlots]);
+    }, [step, serviceId, day, dentistId, loadSlots]);
 
     const formatDay = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -86,6 +93,7 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     service_id: serviceId,
+                    dentist_id: dentistId,
                     slot_start: slot.slot,
                     patient_name: form.patient_name,
                     patient_phone: form.patient_phone,
@@ -97,11 +105,11 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                     notes: form.notes || null,
                 }),
             });
-            const data = (await response.json()) as { id?: number; error?: string; errors?: Record<string, string> };
+            const data = (await response.json()) as { id?: number; confirmation_code?: string; error?: string; errors?: Record<string, string> };
 
             if (response.ok && data.id) {
                 track('booking_conversion', { service_id: serviceId, value: selected?.price_cents ?? 0 });
-                router.push(`/bookings/${data.id}/confirmation`);
+                router.push(`/bookings/${data.id}/confirmation?code=${data.confirmation_code ?? ''}`);
             } else {
                 setError(data.error ?? Object.values(data.errors ?? {})[0] ?? 'Booking failed. Please check your details.');
             }
@@ -173,6 +181,32 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                             ))}
                         </div>
                     </fieldset>
+                    <fieldset className="mt-6">
+                        <legend className="text-sm font-semibold text-zinc-800">Preferred provider</legend>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setDentistId(null)}
+                                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                                    dentistId === null ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-300'
+                                }`}
+                            >
+                                Any available
+                            </button>
+                            {dentists.map((dentist) => (
+                                <button
+                                    key={dentist.id}
+                                    type="button"
+                                    onClick={() => setDentistId(dentist.id)}
+                                    className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                                        dentistId === dentist.id ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-300'
+                                    }`}
+                                >
+                                    {dentist.name}
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
                 </section>
             )}
 
@@ -211,7 +245,7 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                                         setSlot(option);
                                         setStep(3);
                                     }}
-                                    className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                                    className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${
                                         slot?.slot === option.slot ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-400'
                                     }`}
                                 >
@@ -231,7 +265,9 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                 <form className="mt-6" onSubmit={submit}>
                     <h2 className="text-lg font-bold text-zinc-900">Your details</h2>
                     <p className="mt-1 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
-                        {selected.name} — {slot.label} at {slot.time} ({priceLabel(selected.price_cents)} self-pay)
+                        {selected.name} — {slot.label} at {slot.time} · with{' '}
+                        {dentistId ? (dentists.find((dentist) => dentist.id === dentistId)?.name ?? 'your chosen provider') : 'first available provider'} ·{' '}
+                        {priceLabel(selected.price_cents)} self-pay
                     </p>
 
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -339,7 +375,7 @@ export default function BookFunnel({ services, days, preselected }: { services: 
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                            className="rounded-full bg-teal-700 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                         >
                             {submitting ? 'Booking…' : 'Confirm booking'}
                         </button>

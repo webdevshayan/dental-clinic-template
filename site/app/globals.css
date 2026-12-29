@@ -1,1 +1,35 @@
 @import 'tailwindcss';
+
+/*
+ * Design tokens — the tobiadonadon.com poster language applied to Bright
+ * Smiles: warm cream ground, one deep-teal action accent, marigold warmth for
+ * badges and stars, spruce ink for display type. Generated as Tailwind v4
+ * theme colors (bg-cream, text-spruce, bg-marigold, …).
+ */
+@theme {
+    --color-cream: #faf7ee;
+    --color-spruce: #14322b;
+    --color-ink: #1a2b26;
+    --color-marigold: #f2c037;
+}
+
+body {
+    background-color: var(--color-cream);
+}
+
+/* Hand-drawn warmth: subtle grain on hero fields (calder/marigold energy). */
+.grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Annotation callout connector lines (calder-style hero). */
+.callout-line {
+    position: absolute;
+    width: 1px;
+    background: linear-gradient(to bottom, rgb(20 50 43 / 0.4), rgb(20 50 43 / 0));
+}

@@ -6,7 +6,10 @@ import {
     deleteDentistAction,
     editHoursAction,
     editServiceAction,
+    moderateReviewAction,
     rescheduleAction,
+    saveInquiryNoteAction,
+    setInquiryStatusAction,
     setStatusAction,
     toggleDentistAction,
 } from '@/app/admin/actions';
@@ -297,5 +300,167 @@ export function HourRow({ hour }: { hour: { id: number; weekday: number; opens_a
                 {error && <span className="ml-2 text-xs text-red-600">{error}</span>}
             </td>
         </tr>
+    );
+}
+
+export function InquiryRow({
+    inquiry,
+}: {
+    inquiry: { id: number; ref: string; name: string; email: string; phone: string; topic: string; message: string; status: string; admin_note: string; created_at: string };
+}) {
+    const [note, setNote] = useState(inquiry.admin_note);
+    const [saved, setSaved] = useState(false);
+    const [pending, startTransition] = useTransition();
+    const emergency = inquiry.topic === 'emergency';
+
+    return (
+        <div className={`rounded-2xl border bg-white p-4 ${emergency ? 'border-red-300' : 'border-zinc-200'}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                    <p className="font-semibold text-zinc-900">
+                        {emergency && <span className="mr-2 rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">EMERGENCY</span>}
+                        {inquiry.name}
+                        <span className="ml-2 font-mono text-xs font-normal text-zinc-400">{inquiry.ref}</span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                        {inquiry.email}
+                        {inquiry.phone ? ` · ${inquiry.phone}` : ''} · {inquiry.topic}
+                    </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {(['new', 'contacted', 'resolved'] as const).map((candidate) => (
+                        <button
+                            key={candidate}
+                            type="button"
+                            disabled={inquiry.status === candidate || pending}
+                            onClick={() => startTransition(() => setInquiryStatusAction(inquiry.id, candidate))}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold capitalize disabled:cursor-default ${
+                                inquiry.status === candidate ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:opacity-50'
+                            }`}
+                        >
+                            {candidate}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <p className="mt-2 whitespace-pre-line text-sm text-zinc-700">{inquiry.message}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                    type="text"
+                    value={note}
+                    onChange={(event) => {
+                        setNote(event.target.value);
+                        setSaved(false);
+                    }}
+                    placeholder="Internal note (what you did, what you promised)…"
+                    aria-label={`Internal note for inquiry ${inquiry.ref}`}
+                    className="min-w-64 grow rounded border border-zinc-300 px-2 py-1 text-xs"
+                />
+                <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                        startTransition(async () => {
+                            await saveInquiryNoteAction(inquiry.id, note);
+                            setSaved(true);
+                        })
+                    }
+                    className="rounded bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                >
+                    Save note
+                </button>
+                {saved && !pending && <span className="text-xs text-teal-700">Saved</span>}
+            </div>
+        </div>
+    );
+}
+
+export function ReviewRow({
+    review,
+}: {
+    review: { id: number; rating: number; comment: string; status: string; patient_name: string; appointment_when: string; service_name: string | null };
+}) {
+    const [pending, startTransition] = useTransition();
+
+    return (
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                    <p className="font-semibold text-zinc-900">
+                        <span className="text-amber-500" aria-label={`${review.rating} out of 5 stars`}>
+                            {'★'.repeat(review.rating)}
+                            {'☆'.repeat(5 - review.rating)}
+                        </span>{' '}
+                        — {review.patient_name}
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                        {review.service_name ?? 'Visit'} · {review.appointment_when}
+                    </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {(['pending', 'approved', 'rejected'] as const).map((candidate) => (
+                        <button
+                            key={candidate}
+                            type="button"
+                            disabled={review.status === candidate || pending}
+                            onClick={() => startTransition(() => moderateReviewAction(review.id, candidate))}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold capitalize disabled:cursor-default ${
+                                review.status === candidate ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:opacity-50'
+                            }`}
+                        >
+                            {candidate}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            {review.comment && <p className="mt-2 text-sm text-zinc-700">{review.comment}</p>}
+        </div>
+    );
+}
+
+export function DentistAssign({
+    appointmentId,
+    currentDentistId,
+    dentists,
+}: {
+    appointmentId: number;
+    currentDentistId: number | null;
+    dentists: { id: number; name: string; active: boolean }[];
+}) {
+    const [value, setValue] = useState(currentDentistId ? String(currentDentistId) : '');
+    const [feedback, setFeedback] = useState<string | null>(null);
+    const [pending, startTransition] = useTransition();
+
+    const assign = (raw: string) => {
+        setValue(raw);
+        setFeedback(null);
+        startTransition(async () => {
+            const { assignDentistAction } = await import('@/app/admin/actions');
+            const result = await assignDentistAction(appointmentId, raw ? Number(raw) : null);
+
+            setFeedback(result.error ?? 'Assigned');
+        });
+    };
+
+    return (
+        <label className="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+            Provider
+            <select
+                value={value}
+                disabled={pending}
+                onChange={(event) => assign(event.target.value)}
+                aria-label={`Provider for appointment ${appointmentId}`}
+                className="rounded border border-zinc-300 px-2 py-1 text-xs font-normal disabled:opacity-50"
+            >
+                <option value="">— unassigned —</option>
+                {dentists.map((dentist) => (
+                    <option key={dentist.id} value={dentist.id}>
+                        {dentist.name}
+                        {dentist.active ? '' : ' (inactive)'}
+                    </option>
+                ))}
+            </select>
+            {feedback && <span className={`font-normal ${feedback === 'Assigned' ? 'text-teal-700' : 'text-red-600'}`}>{feedback}</span>}
+        </label>
     );
 }

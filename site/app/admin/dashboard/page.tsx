@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
+import { StatusButtons } from '@/components/admin-widgets';
 import { AdminChrome } from '@/components/admin';
 import { requireAdmin } from '@/lib/auth';
+import { clinicDayBoundaries } from '@/lib/booking';
 import { ensureReady, query } from '@/lib/db';
 import { priceLabel } from '@/lib/facts';
 
 export const metadata: Metadata = {
-    title: 'Admin · Dashboard',
+    title: 'Admin · Today',
     robots: { index: false, follow: false },
 };
 
@@ -18,64 +21,57 @@ interface Row {
     patient_phone: string;
     patient_type: string;
     status: string;
-    slot_start: Date;
+    slot_start: string;
     service_name: string | null;
+    dentist_name: string | null;
 }
 
-const STATUS_STYLES: Record<string, string> = {
-    confirmed: 'bg-teal-50 text-teal-800',
-    completed: 'bg-zinc-100 text-zinc-700',
-    no_show: 'bg-red-50 text-red-700',
-    cancelled: 'bg-amber-50 text-amber-800',
-};
-
 export default async function AdminDashboard() {
-    const email = await requireAdmin();
+    const admin = await requireAdmin();
     await ensureReady();
 
-    const [{ today_count, upcoming_count, pending_new_patients, estimated_week_revenue_cents, no_show_count }, recent] = await Promise.all([
-        (async () => {
-            const rows = await query<{
-                today_count: string;
-                upcoming_count: string;
-                pending_new_patients: string;
-                estimated_week_revenue_cents: string;
-                no_show_count: string;
-            }>(
-                `SELECT
-                    COUNT(*) FILTER (WHERE (slot_start AT TIME ZONE 'America/Chicago')::date = (NOW() AT TIME ZONE 'America/Chicago')::date) FILTER (WHERE status IN ('confirmed','completed'))::text AS today_count,
-                    COUNT(*) FILTER (WHERE slot_start > NOW() AND slot_start < NOW() + INTERVAL '7 days' AND status IN ('confirmed','completed'))::text AS upcoming_count,
-                    COUNT(*) FILTER (WHERE slot_start > NOW() AND patient_type = 'new' AND status = 'confirmed')::text AS pending_new_patients,
-                    COALESCE(SUM(s.price_cents) FILTER (WHERE a.slot_start > NOW() AND a.slot_start < NOW() + INTERVAL '7 days' AND a.status IN ('confirmed','completed')), 0)::text AS estimated_week_revenue_cents,
-                    COUNT(*) FILTER (WHERE a.status = 'no_show')::text AS no_show_count
-                 FROM appointments a JOIN services s ON s.id = a.service_id`,
-            );
+    // Clinic-local "today" expressed as UTC instants; the day filter runs in
+    // the browser-free server using the same tz math the booking engine uses.
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+    const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+    const today = `${get('year')}-${get('month')}-${get('day')}`;
+    const { start, end } = clinicDayBoundaries(today);
 
-            return {
-                today_count: Number(rows[0]?.today_count ?? 0),
-                upcoming_count: Number(rows[0]?.upcoming_count ?? 0),
-                pending_new_patients: Number(rows[0]?.pending_new_patients ?? 0),
-                estimated_week_revenue_cents: Number(rows[0]?.estimated_week_revenue_cents ?? 0),
-                no_show_count: Number(rows[0]?.no_show_count ?? 0),
-            };
-        })(),
+    const [appointments, inquiriesNew, inquiryTotal, upcomingCount, weekRevenue, noShows, pendingReviews] = await Promise.all([
         query<Row>(
-            `SELECT a.id, a.patient_name, a.patient_phone, a.patient_type, a.status, a.slot_start, s.name AS service_name
-             FROM appointments a LEFT JOIN services s ON s.id = a.service_id
-             ORDER BY a.slot_start DESC LIMIT 25`,
+            `SELECT a.id, a.patient_name, a.patient_phone, a.patient_type, a.status, a.slot_start,
+                    s.name AS service_name, d.name AS dentist_name
+             FROM appointments a
+             LEFT JOIN services s ON s.id = a.service_id
+             LEFT JOIN dentists d ON d.id = a.dentist_id
+             WHERE a.slot_start >= ? AND a.slot_start < ? AND a.status IN ('confirmed', 'completed', 'no_show')
+             ORDER BY a.slot_start ASC`,
+            [start.toISOString(), end.toISOString()],
         ),
+        query<{ count: number }>("SELECT COUNT(*) AS count FROM inquiries WHERE status = 'new'"),
+        query<{ count: number }>('SELECT COUNT(*) AS count FROM inquiries'),
+        query<{ count: number }>("SELECT COUNT(*) AS count FROM appointments WHERE slot_start > ? AND status = 'confirmed'", [now.toISOString()]),
+        query<{ total: number | null }>(
+            `SELECT COALESCE(SUM(s.price_cents), 0) AS total
+             FROM appointments a JOIN services s ON s.id = a.service_id
+             WHERE a.status = 'confirmed' AND a.slot_start >= ?`,
+            [now.toISOString()],
+        ),
+        query<{ count: number }>("SELECT COUNT(*) AS count FROM appointments WHERE status = 'no_show'"),
+        query<{ count: number }>("SELECT COUNT(*) AS count FROM reviews WHERE status = 'pending'"),
     ]);
 
     const cards = [
-        { label: 'Today', value: String(today_count) },
-        { label: 'Next 7 days', value: String(upcoming_count) },
-        { label: 'New patients to confirm', value: String(pending_new_patients) },
-        { label: 'Est. week revenue', value: priceLabel(estimated_week_revenue_cents) },
-        { label: 'No-shows (all time)', value: String(no_show_count) },
+        { label: 'Today', value: String(appointments.length) },
+        { label: 'Upcoming confirmed', value: String(Number(upcomingCount[0]?.count ?? 0)) },
+        { label: 'New inquiries', value: String(Number(inquiriesNew[0]?.count ?? 0)) },
+        { label: 'Scheduled revenue', value: priceLabel(Number(weekRevenue[0]?.total ?? 0)) },
+        { label: 'No-shows (all time)', value: String(Number(noShows[0]?.count ?? 0)) },
     ];
 
     return (
-        <AdminChrome email={email} title="Clinic dashboard">
+        <AdminChrome email={admin.email} title="Today">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
                 {cards.map((card) => (
                     <div key={card.label} className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -85,53 +81,45 @@ export default async function AdminDashboard() {
                 ))}
             </div>
 
-            <h2 className="mt-10 text-sm font-semibold text-zinc-700">Latest bookings</h2>
-            <div className="mt-3 overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
-                <table className="min-w-full divide-y divide-zinc-100 text-sm">
-                    <thead className="bg-zinc-50 text-left text-xs font-semibold text-zinc-500">
-                        <tr>
-                            <th className="px-4 py-3">When</th>
-                            <th className="px-4 py-3">Patient</th>
-                            <th className="px-4 py-3">Service</th>
-                            <th className="px-4 py-3">Type</th>
-                            <th className="px-4 py-3">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                        {recent.map((appointment) => (
-                            <tr key={appointment.id}>
-                                <td className="whitespace-nowrap px-4 py-3 text-zinc-700">
-                                    {new Intl.DateTimeFormat('en-US', {
-                                        timeZone: 'America/Chicago',
-                                        weekday: 'short',
-                                        month: 'short',
-                                        day: 'numeric',
-                                        hour: 'numeric',
-                                        minute: '2-digit',
-                                    }).format(new Date(appointment.slot_start))}
-                                </td>
-                                <td className="px-4 py-3 text-zinc-900">
+            <div className="mt-6 flex flex-wrap gap-3 text-sm">
+                <Link href="/admin/inquiries" className="rounded-full border border-teal-600 px-4 py-2 font-semibold text-teal-800 hover:bg-teal-50">
+                    {Number(inquiriesNew[0]?.count ?? 0)} new inquiry{Number(inquiriesNew[0]?.count ?? 0) === 1 ? '' : 's'} to triage
+                </Link>
+                <Link href="/admin/practice" className="rounded-full border border-zinc-300 px-4 py-2 font-semibold text-zinc-700 hover:bg-zinc-50">
+                    {Number(pendingReviews[0]?.count ?? 0)} review{Number(pendingReviews[0]?.count ?? 0) === 1 ? '' : 's'} to moderate
+                </Link>
+            </div>
+
+            <h2 className="mt-8 text-sm font-semibold text-zinc-700">Today&apos;s schedule ({appointments.length})</h2>
+            <div className="mt-3 space-y-3">
+                {appointments.map((appointment) => (
+                    <div key={appointment.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <div>
+                                <p className="font-semibold text-zinc-900">
+                                    {new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }).format(new Date(appointment.slot_start))}
+                                    {' · '}
                                     {appointment.patient_name}
-                                    <span className="block text-xs text-zinc-400">{appointment.patient_phone}</span>
-                                </td>
-                                <td className="px-4 py-3 text-zinc-700">{appointment.service_name ?? '—'}</td>
-                                <td className="px-4 py-3 capitalize text-zinc-600">{appointment.patient_type.replace('_', ' ')}</td>
-                                <td className="px-4 py-3">
-                                    <span className={`rounded-full px-2 py-1 text-xs font-semibold capitalize ${STATUS_STYLES[appointment.status] ?? 'bg-zinc-100 text-zinc-700'}`}>
-                                        {appointment.status.replace('_', ' ')}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                        {recent.length === 0 && (
-                            <tr>
-                                <td colSpan={5} className="px-4 py-8 text-center text-zinc-400">
-                                    No appointments yet.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+                                    <span className="ml-2 text-xs font-normal capitalize text-zinc-400">({appointment.patient_type.replace('_', ' ')})</span>
+                                </p>
+                                <p className="text-xs text-zinc-500">
+                                    {appointment.service_name ?? '—'}
+                                    {appointment.dentist_name ? ` · ${appointment.dentist_name}` : ''}
+                                    {' · '}
+                                    {appointment.patient_phone}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="mt-3">
+                            <StatusButtons appointmentId={appointment.id} status={appointment.status} />
+                        </div>
+                    </div>
+                ))}
+                {appointments.length === 0 && (
+                    <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-400">
+                        No appointments today — enjoy the quiet chair.
+                    </p>
+                )}
             </div>
         </AdminChrome>
     );

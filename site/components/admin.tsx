@@ -1,15 +1,15 @@
 import Link from 'next/link';
 
 import { logoutAction } from '@/app/admin/actions';
-import { CLINIC, DEMO_MODE } from '@/lib/facts';
+import { CLINIC } from '@/lib/facts';
 
 export function AdminChrome({ email, title, children }: { email: string; title: string; children: React.ReactNode }) {
     const nav = [
-        { href: '/admin/dashboard', label: 'Dashboard' },
+        { href: '/admin/dashboard', label: 'Today' },
         { href: '/admin/appointments', label: 'Appointments' },
-        { href: '/admin/services', label: 'Services' },
-        { href: '/admin/dentists', label: 'Providers' },
-        { href: '/admin/hours', label: 'Hours & holidays' },
+        { href: '/admin/inquiries', label: 'Inquiries' },
+        { href: '/admin/services', label: 'Treatments' },
+        { href: '/admin/practice', label: 'Practice' },
     ];
 
     return (
@@ -34,9 +34,6 @@ export function AdminChrome({ email, title, children }: { email: string; title: 
                     </nav>
 
                     <div className="ml-auto flex items-center gap-3 text-xs sm:order-3">
-                        {DEMO_MODE && (
-                            <span className="rounded bg-amber-500/20 px-2 py-1 font-semibold text-amber-300">Demo data resets hourly</span>
-                        )}
                         <Link href="/" className="text-zinc-300 underline-offset-2 hover:underline">
                             View site
                         </Link>

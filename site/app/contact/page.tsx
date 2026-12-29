@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import InquiryForm from '@/components/inquiry-form';
 import { Breadcrumbs, CtaBlock, HoursTable, JsonLd, SectionHeading } from '@/components/storefront';
 import { hours } from '@/lib/db';
 import { CLINIC } from '@/lib/facts';
@@ -54,6 +55,13 @@ export default async function Contact() {
             <section className="mt-10">
                 <SectionHeading title="Dental emergency?" lead="Call first if you can — we hold same-day slots every working day. Booking online for the toothache exam is the fastest self-serve path." />
                 <CtaBlock />
+            </section>
+
+            <section className="mt-10 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+                <SectionHeading title="Ask us anything" lead="Insurance, pricing, scheduling — the front desk answers within one business day. No phone tag." />
+                <div className="mt-4">
+                    <InquiryForm />
+                </div>
             </section>
         </div>
     );

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 
 import { RescheduleForm, StatusButtons } from '@/components/admin-widgets';
+import { DentistAssign } from '@/components/admin-widgets';
 import { AdminChrome } from '@/components/admin';
 import { requireAdmin } from '@/lib/auth';
-import { ensureReady, query } from '@/lib/db';
+import { allDentists, ensureReady, query } from '@/lib/db';
 
 export const metadata: Metadata = {
     title: 'Admin · Appointments',
@@ -12,35 +13,44 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
+interface AppointmentRecord {
+    id: number;
+    service_id: number;
+    dentist_id: number | null;
+    patient_name: string;
+    patient_phone: string;
+    patient_email: string;
+    patient_type: string;
+    payment_option: string;
+    insurance_carrier: string | null;
+    insurance_member_id: string | null;
+    notes: string | null;
+    status: string;
+    slot_start: string;
+    confirmation_code: string;
+    service_name: string;
+    dentist_name: string | null;
+}
+
 export default async function AdminAppointments() {
-    const email = await requireAdmin();
+    const admin = await requireAdmin();
     await ensureReady();
 
-    const appointments = await query<{
-        id: number;
-        service_id: number;
-        patient_name: string;
-        patient_phone: string;
-        patient_email: string;
-        patient_type: string;
-        payment_option: string;
-        insurance_carrier: string | null;
-        insurance_member_id: string | null;
-        notes: string | null;
-        status: string;
-        slot_start: Date;
-        service_name: string;
-        duration_minutes: number;
-    }>(
-        `SELECT a.id, a.service_id, a.patient_name, a.patient_phone, a.patient_email, a.patient_type, a.payment_option,
-                a.insurance_carrier, a.insurance_member_id, a.notes, a.status, a.slot_start,
-                s.name AS service_name, s.duration_minutes
-         FROM appointments a JOIN services s ON s.id = a.service_id
-         ORDER BY a.slot_start DESC LIMIT 200`,
-    );
+    const [appointments, dentists] = await Promise.all([
+        query<AppointmentRecord>(
+            `SELECT a.id, a.service_id, a.dentist_id, a.patient_name, a.patient_phone, a.patient_email, a.patient_type,
+                    a.payment_option, a.insurance_carrier, a.insurance_member_id, a.notes, a.status, a.slot_start,
+                    a.confirmation_code, s.name AS service_name, d.name AS dentist_name
+             FROM appointments a
+             JOIN services s ON s.id = a.service_id
+             LEFT JOIN dentists d ON d.id = a.dentist_id
+             ORDER BY a.slot_start DESC LIMIT 200`,
+        ),
+        allDentists(),
+    ]);
 
     return (
-        <AdminChrome email={email} title="Appointments">
+        <AdminChrome email={admin.email} title="Appointments">
             <div className="space-y-4">
                 {appointments.map((appointment) => (
                     <div key={appointment.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -51,7 +61,8 @@ export default async function AdminAppointments() {
                                     <span className="ml-2 text-xs font-normal capitalize text-zinc-400">({appointment.patient_type.replace('_', ' ')})</span>
                                 </p>
                                 <p className="text-xs text-zinc-500">
-                                    {appointment.patient_phone} · {appointment.patient_email}
+                                    {appointment.patient_phone} · {appointment.patient_email} · ref{' '}
+                                    <span className="font-mono">{appointment.confirmation_code}</span>
                                 </p>
                             </div>
                             <p className="text-sm text-zinc-700">
@@ -78,8 +89,13 @@ export default async function AdminAppointments() {
                             {appointment.notes && <span className="block text-xs text-zinc-500">{appointment.notes}</span>}
                         </p>
 
-                        <div className="mt-3">
+                        <div className="mt-3 flex flex-wrap items-center gap-4">
                             <StatusButtons appointmentId={appointment.id} status={appointment.status} />
+                            <DentistAssign
+                                appointmentId={appointment.id}
+                                currentDentistId={appointment.dentist_id}
+                                dentists={dentists.map(({ id, name, active }) => ({ id, name, active }))}
+                            />
                         </div>
 
                         <details className="mt-3">

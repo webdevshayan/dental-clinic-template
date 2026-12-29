@@ -21,13 +21,6 @@ export const CLINIC = {
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://dental-clinic-template.vercel.app';
 
-export const DEMO_ADMIN = {
-    email: process.env.DEMO_ADMIN_EMAIL ?? 'admin@brightsmiles.example',
-    password: process.env.DEMO_ADMIN_PASSWORD ?? 'demo-admin-2026',
-} as const;
-
-export const DEMO_MODE = (process.env.DEMO_MODE ?? 'true') !== 'false';
-
 export const INSURANCE_BADGES = [
     'Delta Dental',
     'Cigna',

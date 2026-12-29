@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import BookFunnel from '@/components/book-funnel';
 import { Breadcrumbs, JsonLd } from '@/components/storefront';
-import { activeServices } from '@/lib/db';
+import { activeDentists, activeServices } from '@/lib/db';
 import { breadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ function openDays(count: number): string[] {
 
 export default async function Book({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
     const { service } = await searchParams;
-    const services = await activeServices();
+    const [services, dentists] = await Promise.all([activeServices(), activeDentists()]);
 
     return (
         <div className="mx-auto max-w-3xl px-4 py-8">
@@ -62,6 +62,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ s
                         duration_minutes,
                         new_patient_only,
                     }))}
+                    dentists={dentists.map(({ id, name }) => ({ id, name }))}
                     days={openDays(14)}
                     preselected={service ?? null}
                 />
