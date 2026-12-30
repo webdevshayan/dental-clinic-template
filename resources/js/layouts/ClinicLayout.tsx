@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 interface ClinicFacts {
@@ -72,8 +72,25 @@ function DemoBar() {
 export default function ClinicLayout({ children }: { children: ReactNode }) {
     const { clinic, auth } = useShared();
 
+    const siteTitle = 'Bright Smiles Family Dentistry — modern, gentle dental care';
+    const siteDescription =
+        'Bright Smiles Family Dentistry — modern, gentle dental care for the whole family in Austin, TX. ' +
+        'Transparent self-pay pricing, most PPO insurance accepted, and same-day emergency slots. ' +
+        'Book online in under two minutes.';
+
     return (
         <div className="flex min-h-screen flex-col bg-white text-zinc-900">
+            <Head>
+                <meta head-key="description" name="description" content={siteDescription} />
+                <meta head-key="og:title" property="og:title" content={siteTitle} />
+                <meta head-key="og:description" property="og:description" content={siteDescription} />
+                <meta head-key="og:type" property="og:type" content="website" />
+                <meta head-key="twitter:card" name="twitter:card" content="summary" />
+                <meta head-key="twitter:title" name="twitter:title" content={siteTitle} />
+                <meta head-key="twitter:description" name="twitter:description" content={siteDescription} />
+                <link head-key="favicon" rel="icon" href="/favicon.ico" type="image/x-icon" />
+            </Head>
+
             <DemoBar />
 
             <header className="sticky top-0 z-40 border-b border-zinc-100 bg-white/95 backdrop-blur">
